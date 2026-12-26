@@ -37,6 +37,8 @@ They may or may not lead to a feature in the future.
 
 - True Gamepad input on Windows with `winrt::Windows::UI::Input::Preview::Injection::InputInjector`.  
   _Implemented but sometimes crashes on server start._
+- Keyboard and mouse binding diagrams in the server preferences.  
+  _Shelved; the server keeps the plain mapping lists. Read the [experiment write-up](/blog/keymap-diagram-experiment/)._
 - Ability to edit gamepad layout on the mobile app.
   [See tracking issue](https://github.com/kitswas/VirtualGamePad-Mobile/issues/7).
 
