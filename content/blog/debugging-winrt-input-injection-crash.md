@@ -1,7 +1,8 @@
 ---
 title: "The Jump to Nowhere: Debugging an Intermittent WinRT Input-Injection Crash"
-date: 2026-12-27
-draft: true
+date: 2026-12-28
+draft: false
+math: true
 toc: true
 description: "Chasing 0x11d00000002, a misleading symbol, and a race hidden by breakpoints in XboxgipSynthetic.dll."
 ---
@@ -9,8 +10,8 @@ description: "Chasing 0x11d00000002, a misleading symbol, and a race hidden by b
 ## Background
 
 VirtualGamePad lets you use your phone as a gamepad for games on your PC.  
-For players, a crash when clicking **Start Server** is annoying.  
-For me, the developer, it is worse: I cannot reliably use my own app on my own machine without closing and reopening it until it works.
+For players, a crash when clicking <kbd>Start Server</kbd> is annoying.  
+For me, the developer, it is worse: I cannot reliably use _**my own app** on **my own machine**_ without closing and reopening it until it works.
 
 Players reported the same trouble -- the window freezing or closing before the server starts, or an error saying the gamepad could not be created -- in [VirtualGamePad #10](https://github.com/kitswas/VirtualGamePad/issues/10#issuecomment-3867190268) and [VirtualGamePad-Mobile #30](https://github.com/kitswas/VirtualGamePad-Mobile/issues/30). Gamepad mode is marked experimental on Windows because it relies on a Windows feature that is still in preview, and the same failure is tracked upstream in [microsoft/microsoft-ui-xaml#8639](https://github.com/microsoft/microsoft-ui-xaml/issues/8639) and [#10860](https://github.com/microsoft/microsoft-ui-xaml/issues/10860). The usual advice was to relaunch the app a few times -- often 3–5 tries -- until it stuck.
 
@@ -22,10 +23,10 @@ If you are only here to play, the retry workaround above is still all you need. 
 
 - A Desktop app calling `InputInjector::InitializeGamepadInjection()` crashed intermittently with an execute access violation, where `RIP` was either `0` or a garbage address like `0x11d00000002`.
 - Minidumps pointed the stack at `XboxgipSynthetic!SyntheticController_UnregisterReportCallback`. That was wrong: it's the last export in the DLL, so every private function after it got misattributed.
-- Fetching the matching PDB from Microsoft's public symbol server revealed the real path: `SyntheticController::Connect` → `_sendTargetProcess` → `GipHandle::_sendIoctl` → `DeviceIoControl(0x40001C1C)`.
+- Fetching the matching PDB from Microsoft's public symbol server revealed the real path: `SyntheticController::Connect` $\to$ `_sendTargetProcess` $\to$ `GipHandle::_sendIoctl` $\to$ `DeviceIoControl(0x40001C1C)`.
 - Breakpoints on the DLL's exports made the crash vanish. Without them, `cdb` crashed within seconds. That's the signature of a race, not a bad argument.
 - Two separate defects exist. Skipping the target-process IOCTL stopped the initialization crash but unmasked a deterministic exit-time `0xC000000D` inside `ControllerFactory::_cleanup`.
-- A diagnostic two-patch DLL got through a full start → inject → stop → exit cycle once. It is a feasibility proof, not a fix. The findings are written up for upstream triage on microsoft/microsoft-ui-xaml #8639 and #10860.
+- A diagnostic two-patch DLL got through a full start $\to$ inject $\to$ stop $\to$ exit cycle once. It is a feasibility proof, not a fix. The findings are written up for upstream triage on microsoft/microsoft-ui-xaml #8639 and #10860.
 
 ---
 
@@ -93,7 +94,7 @@ The stack scan landed on real code addresses:
 XboxgipSynthetic!ControllerFactory::Connect+0x218
 ```
 
-`SyntheticController::Connect` starts at RVA `0xCCE4`, so `+0x166` is `0xCE4A` -- the instruction immediately after `call _sendTargetProcess`. And the raw stack below it still held `_sendIoctl`'s frame: the return address after `call [DeviceIoControl]` (`0xFCA1`), the IOCTL code `0x40001C1C`, and a pointer to a static vtable at RVA `0x160F8` for a stack-resident request object. The picture is the Connect → `_sendTargetProcess` → `_sendIoctl` → `DeviceIoControl` path, with an indirect transfer to nowhere somewhere inside it.
+`SyntheticController::Connect` starts at RVA `0xCCE4`, so `+0x166` is `0xCE4A` -- the instruction immediately after `call _sendTargetProcess`. And the raw stack below it still held `_sendIoctl`'s frame: the return address after `call [DeviceIoControl]` (`0xFCA1`), the IOCTL code `0x40001C1C`, and a pointer to a static vtable at RVA `0x160F8` for a stack-resident request object. The picture is the Connect $\to$ `_sendTargetProcess` $\to$ `_sendIoctl` $\to$ `DeviceIoControl` path, with an indirect transfer to nowhere somewhere inside it.
 
 The second dump confirmed it with different ASLR and heap layout. In both dumps:
 
@@ -111,9 +112,16 @@ Here is the experiment that reframed everything.
 
 Running the app under `cdb` **without** breakpoints crashed within seconds, with the garbage addresses (`0x23c00000002`, `0x1e500000002`, `0x21900000002`).
 
-Running the same app under `cdb` **with** breakpoints on the `XboxgipSynthetic` exports produced no initialization crash at all: twelve full cycles of `CreateController`/`Connect`/`Disconnect`/`RemoveController`, seven each of `RegisterReportCallback`/`UnregisterReportCallback`, zero access violations. The process later died on a *different* exception -- more on that below.
+Running the same app under `cdb` **with** breakpoints on the `XboxgipSynthetic` exports produced no initialization crash at all: twelve full cycles of `CreateController`/`Connect`/`Disconnect`/`RemoveController`, seven each of `RegisterReportCallback`/`UnregisterReportCallback`, zero access violations. The process later died on a _different_ exception -- more on that below.
+
+> [!ASIDE]
+> Ho! Playing hide-and-seek. ( ͡° ͜ʖ ͡°)
 
 Breakpoints stop the main thread at each export and let it resume only after a debugger round-trip. That serializes the main thread against the DLL's background activity: eight IOCP worker threads, plus the threadpool timer that `Connect` arms (`_statusTimerCallback`, RVA `0xF690`) before making the risky call, plus per-device timers. If slowing the main thread makes the crash disappear, the bug is timing or lifetime related. It is not a deterministic bad argument.
+
+> [!ASIDE]
+> Why do programmers drive slowly?  
+> To avoid races. XD
 
 A crash that disappears under the debugger is still a crash. The breakpoints changed the schedule.
 
@@ -146,11 +154,11 @@ ntdll!LdrShutdownProcess+0x17f
 
 The exit crash was already present in earlier data: five of the ten minidumps from before any patching showed the identical `TppRaiseInvalidParameter` signature, and so did the breakpoint-only `cdb` run. It had simply been masked by the initialization crash, which kills the process first.
 
-The mechanism is independent. At process detach, the DLL's atexit destructor for the factory singleton runs `~ControllerFactory` → `_cleanup`, which releases a COM identity reference through `guard_dispatch_icall` at `0xADF7`. That reaches `RemoteReleaseRifRef` → LRPC → `rpcrt4!LRPC_CASSOCIATION::EnableAsync` → `TpAllocAlpcCompletionEx`. Creating an ALPC completion through the threadpool during `LdrShutdownProcess` fails, and `ntdll` raises `0xC000000D`. The DLL is doing cross-process COM RPC from a static destructor during loader shutdown.
+The mechanism is independent. At process detach, the DLL's atexit destructor for the factory singleton runs `~ControllerFactory` $\to$ `_cleanup`, which releases a COM identity reference through `guard_dispatch_icall` at `0xADF7`. That reaches `RemoteReleaseRifRef` $\to$ LRPC $\to$ `rpcrt4!LRPC_CASSOCIATION::EnableAsync` $\to$ `TpAllocAlpcCompletionEx`. Creating an ALPC completion through the threadpool during `LdrShutdownProcess` fails, and `ntdll` raises `0xC000000D`. The DLL is doing cross-process COM RPC from a static destructor during loader shutdown.
 
 ## The combined patch and what it proves
 
-POC2 adds one byte to POC1: RVA `0x146D0`, the first byte of the dynamic atexit destructor (`40 53 48 83 EC 20 ...` → `C3`, i.e. `ret`), skipping `ControllerFactory` cleanup at detach altogether.
+POC2 adds one byte to POC1: RVA `0x146D0`, the first byte of the dynamic atexit destructor (`40 53 48 83 EC 20 ...` $\to$ `C3`, i.e. `ret`), skipping `ControllerFactory` cleanup at detach altogether.
 
 Getting the loader to use a patched DLL took a detour. An app-local copy next to `VGamepadPC.exe` was ignored: `lmf m XboxgipSynthetic` showed the process mapped `C:\Windows\System32\XboxgipSynthetic.dll`, and dump 4832's loaded-memory bytes at RVA `0xCE45` were still the unpatched `E8 76 27 00 00`. So for the validation run the patched DLL (SHA256 `743000D7…C58162`) was temporarily placed in System32, the app was launched once as administrator, and a mobile client was attached.
 
@@ -158,7 +166,7 @@ The result: no initialization crash, no exit crash, gamepad injection worked. Th
 
 What this establishes:
 
-1. The initialization crash lives on the `Connect` → `_sendTargetProcess` → `_sendIoctl` → `DeviceIoControl(0x40001C1C)` path, or in state that call sets up. Background threads created around it are the likely source of the bad pointer.
+1. The initialization crash lives on the `Connect` $\to$ `_sendTargetProcess` $\to$ `_sendIoctl` $\to$ `DeviceIoControl(0x40001C1C)` path, or in state that call sets up. Background threads created around it are the likely source of the bad pointer.
 2. The exit crash is real, deterministic, and independent.
 3. The two can be isolated with byte patches, which is useful evidence for whoever owns the code.
 
@@ -192,4 +200,4 @@ Nothing here claims a Microsoft fix exists. The 10.0.26100 binary still showed b
 
 ---
 
-*Evidence and full details are in the accompanying findings report. Environment: Windows 11, `XboxgipSynthetic.dll` PE GUID `FA908D3B-54C6-E78B-AC9F-9481F36986B0`, VirtualGamePad-PC 0.5.0.*
+_Evidence and full details are in the accompanying findings report. Environment: Windows 11, `XboxgipSynthetic.dll` PE GUID `FA908D3B-54C6-E78B-AC9F-9481F36986B0`, VirtualGamePad-PC 0.5.0._
