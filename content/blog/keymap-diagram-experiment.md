@@ -28,16 +28,18 @@ Drawing the keyboard is where things got uncomfortable.
 
 A HID usage tells you _where_ a key is, not _what it types_. On a US QWERTY keyboard, usage `0x04` is the key that types **A**. On AZERTY, the physical key in that position types **Q**. The character comes from the active OS layout, and the diagram has no layout-independent way to know it.
 
-The first attempt asked the OS for the legend of each physical key:
+The first version used a fixed reference legend from the USB HID Keyboard/Keypad page -- the US QWERTY layout -- and drew the action labels over it. This was simple, deterministic and portable. It was also misleading. On AZERTY, QWERTZ or an Indic layout, the reference labels sit on keys that type something else entirely. The screenshot below shows the mismatch between the fixed labels and the active layout. A full-size ANSI/ISO keyboard shape is only an approximation of real hardware too; keyboards vary in ways the diagram cannot promise.
+
+![Mismatch between fixed reference labels and the active layout](../../static/assets/VGP_Keymap_Experiment_Mismatch.png)
+
+_Mismatch between fixed/reference labels and the active layout._
+
+The next try asked the OS for the legend of each physical key:
 
 - **Windows** can translate a scan code into a key name (`GetKeyNameTextW`), but that returned English key names rather than the active layout's characters. The working version used `MapVirtualKeyExW` and `ToUnicodeEx` with the flag that reads layout characters without changing dead-key state. That matters: a hover or a repaint must not change what the next keystroke does.
 - **Linux** can do the same with `libxkbcommon`, but only as an optional dependency. Users without it fall back to built-in labels, so the diagram is either a new packaging requirement or different on different installs.
 
 Legends were resolved once when the diagram was created instead of on every paint. That kept painting cheap, so I added refresh hooks for locale, input-method and application-activation changes. Even then the labels could go stale when the layout changed while the settings window was open, and they could disagree with the display names saved in the profile, which are user data, not a live view of the OS.
-
-![Keyboard diagram with layout-aware keycap legends on AZERTY](../../static/assets/VGP-Keymap-Experiment-AZERTY.png)
-
-_Layout-aware keycap legends on AZERTY._
 
 Indic layouts and IMEs made the gap obvious. After switching Windows to Bengali, even the OS's own virtual keyboard shows layout- or IME-specific legends; there is no single, tidy character to paint on each keycap.
 
@@ -45,17 +47,21 @@ Indic layouts and IMEs made the gap obvious. After switching Windows to Bengali,
 
 _Windows virtual keyboard after switching to Bengali; keycap legends are layout/IME-specific._
 
-## The fixed-legend detour
+Once the lookup used the active layout's characters, it worked for AZERTY, Bengali and Hindi too:
 
-The next try dropped the OS dependency. Every keycap would use a fixed reference legend from the USB HID Keyboard/Keypad page -- the US QWERTY layout -- and the action labels would be drawn over it.
+![Keyboard diagram with layout-aware keycap legends on AZERTY](../../static/assets/VGP-Keymap-Experiment-AZERTY.png)
 
-This was simple, deterministic and portable. It was also misleading. On AZERTY, QWERTZ or an Indic layout, the reference labels sit on keys that type something else entirely. The screenshot below shows the mismatch between the fixed labels and the active layout. A full-size ANSI/ISO keyboard shape is only an approximation of real hardware too; keyboards vary in ways the diagram cannot promise.
+_Layout-aware keycap legends on AZERTY._
 
-![Mismatch between fixed reference labels and the active layout](../../static/assets/VGP_Keymap_Experiment_Mismatch.png)
+![Keyboard diagram with layout-aware keycap legends on Bengali](../../static/assets/VGP-Keymap-Experiment-Bengali.png)
 
-_Mismatch between fixed/reference labels and the active layout._
+_Keyboard diagram with Bengali keycap legends._
 
-We could keep making the diagram more accurate, but by then the keyboard was clearly the wrong thing to draw.
+![Keyboard diagram with layout-aware keycap legends on Hindi](../../static/assets/VGP-Keymap-Experiment-Hindi.png)
+
+_Keyboard diagram with Hindi keycap legends._
+
+Dropping the OS lookup again and going back to the fixed HID reference legends only brought the mismatch back. We could keep making the diagram more accurate, but by then the keyboard was clearly the wrong thing to draw.
 
 ## The gamepad detour
 
@@ -86,15 +92,27 @@ The new UI looked good. It also made the maintenance cost obvious:
 - Selection and focus have to stay in sync in both directions across 24 bindings, and every new binding or profile feature now has a second representation to keep updated.
 - The plain mapping fields already tell you the same values in a compact, accessible, native form.
 
-Is the new UI cool? Yes. Is it a maintenance nightmare? Also yes. For a one-maintainer app, a diagram is a second interface to maintain on top of the real one. I shelved the gamepad diagram as well and removed the diagram code from the server. The prototype stays in the repository as a design artifact, not in the shipped application.
+Is the new UI cool? Yes. Is it a maintenance nightmare? Also yes. For a one-maintainer app, a diagram is a second interface to maintain on top of the real one. I shelved the gamepad diagram as well and removed the diagram code from the server. The prototype stays in the git history as a design artifact, not in the shipped application.
 
-## What stayed
+## Full circle: layout-aware labels without the diagram
 
-The experiment was not wasted, but the useful result was smaller than the original drawn keyboard:
+Removing the diagram did not remove the label problem. Profiles at that point still stored a display name next to each binding token, captured from whatever layout was active when the binding was recorded. Load that profile on another machine or layout and the list lies: the stored name describes the old layout, not the key it is bound to now.
 
-- The portable HID binding identity stayed. Profiles use schema v2 tokens (`key:0x...`, `mouse:...`) and migrate older native-code profiles on load.
-- Mapping fields now match the mobile client's gestures: L3 and R3 are labelled **Long press** instead of Click, because that is how the Android controller triggers them.
-- Nothing depends on the OS keyboard layout. There is no `libxkbcommon` dependency, no keycap legend table, and no diagram geometry to maintain.
-- The server keeps the plain tabbed mapping lists under **Preferences > Keymap**.
+The fix removed display names from profiles entirely. Profiles store only portable tokens (`key:0x...`, `mouse:...`), and Preferences derives the label when it opens or a key is captured:
 
-The lesson I am taking away: a HID usage is a good identity for a **binding**, but it is not a portable description of what a key **types**. And a prototype that looks impressive is not automatically worth its upkeep. The mapping list already names the keys; it did not need a diagram to do its job.
+- **Windows** reads the active layout's characters with `MapVirtualKeyExW` and `ToUnicodeEx` -- the same lookup the diagram needed -- using the flag that does not disturb dead-key state. Named keys use `GetKeyNameTextW`.
+- **Linux** uses `libxkbcommon` when available; without it Preferences falls back to built-in labels.
+- Older profile display-name sections are ignored and dropped on the next save.
+
+So the layout-aware lookup came back after all, but as plain text in the mapping fields, not as painted keycaps. There is no geometry, hit-testing or repaint refresh hooks; labels are resolved only when Preferences opens or a key is captured.
+
+## Keepers
+
+The experiment was not wasted, but the useful result was smaller than the diagrams:
+
+- The portable HID binding identity stayed. Profiles use schema v2 tokens (`key:0x...`, `mouse:...`), migrate older native-code profiles on load, and no longer store display names.
+- Preferences labels keys using the active OS layout: Windows queries the layout directly; Linux uses `libxkbcommon` when available and falls back to built-in labels. Only the plain mapping fields need it.
+- Thumbstick buttons are labelled **L3** and **R3**. The press gesture belongs to the mobile client; the server only maps the binding.
+- The server keeps the plain tabbed mapping lists under **Preferences > Keymap**. No diagram geometry, hit testing or extra renderer dependency ships. The prototype stays in git history.
+
+The lesson I am taking away: a HID usage is a good identity for a **binding**, but it is not a portable description of what a key **types**. A stored label is data from one layout; resolve it at display time instead. And a prototype that looks impressive is not automatically worth its upkeep: the mapping list needed the layout-aware labels, not a diagram.
