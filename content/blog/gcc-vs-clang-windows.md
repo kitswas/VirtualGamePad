@@ -1,7 +1,7 @@
 ---
 title: "GCC vs Clang on Windows: what the numbers measured"
 date: 2026-12-27
-draft: true
+draft: false
 toc: true
 description: "Comparing Qt 6.12.1 builds with GCC 15.1.0 and Clang 22.1.7 on Windows: build time, binary size, startup, parser benchmarks, active-load measurements, sanitizers and hardening flags."
 ---
