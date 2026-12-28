@@ -333,6 +333,18 @@ code {
   color: var(--accent-color);
 }
 
+kbd {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  font-size: 85%;
+  font-weight: 600;
+  background-color: var(--code-bg);
+  color: var(--accent-color);
+  padding: 0.2em 0.5em;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  border-bottom-width: 2px;
+}
+
 pre {
   background-color: var(--code-bg);
   padding: 1.5rem;

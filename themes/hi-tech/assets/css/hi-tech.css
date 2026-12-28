@@ -351,6 +351,16 @@ code {
   border: 1px solid var(--border-color);
 }
 
+kbd {
+  font-family: "JetBrains Mono", "Fira Code", monospace;
+  font-size: 0.85em;
+  background-color: var(--code-bg);
+  padding: 0.2em 0.4em;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  border-bottom-width: 2px;
+}
+
 pre {
   background-color: var(--code-bg);
   padding: 1.5rem;
