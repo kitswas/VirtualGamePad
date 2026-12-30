@@ -570,3 +570,11 @@ blockquote {
   padding: 0.5rem 0 !important;
   margin: 0 !important;
 }
+
+.content {
+  min-width: 0;
+}
+
+:not(pre) > code {
+  overflow-wrap: anywhere;
+}
