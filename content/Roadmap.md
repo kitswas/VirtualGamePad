@@ -22,6 +22,12 @@ Won't be implemented in the foreseeable future.
 
 - Bluetooth as a connection mode.
 - Support for multiple clients with a single server. You can run multiple instances of the server in parallel. See [this issue](https://github.com/kitswas/VirtualGamePad-PC/issues/8).
+- Symmetric Key Encryption on the sockets.  
+  A random key can be generated on the server for each session. We already have a secure way to share the key. _(The user can scan the QR code or type the key.)_  
+  The real questions are  
+  1. Is it necessary?  
+    I asked a security professional who told me Encryption is unnecessary for the use case. _(Sep 2025)_
+  2. What will it cost in terms of performance?
 
 ## Completed
 
@@ -46,12 +52,8 @@ They may or may not lead to a feature in the future.
 
 I want to try doing these when I have time.
 
-- Symmetric Key Encryption on the sockets.  
-  A random key can be generated on the server for each session. We already have a secure way to share the key. _(The user can scan the QR code or type the key.)_  
-  The real questions are  
-  1. Is it necessary?  
-    I asked a security professional who told me Encryption is unnecessary for the use case. _(Sep 2025)_
-  2. What will it cost in terms of performance?
+- Flatpak packaging for Linux.  
+  [See tracking issue](https://github.com/kitswas/VirtualGamePad-PC/issues/21).
 
 ## Bonus XKCD Comic
 

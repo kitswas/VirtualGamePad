@@ -62,6 +62,8 @@ $$ \text{Min response time} = \text{Network delay}$$
 
 _Processing time is negligible. I measured that in both apps (using v0.3.0) to find out._
 
+The server's connection panel shows request interval percentiles, jitter, a quality badge, and recent slow-request tail stats. The quality badge is driven by jitter, not absolute latency.
+
 ### High polling interval
 
 The mobile app samples the gamepad state at fixed intervals.  

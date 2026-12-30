@@ -51,6 +51,13 @@ Read [How it works](https://kitswas.github.io/VirtualGamePad-PC/#how-it-works) t
 
 This is covered in [the FAQ.](/faq/#feels-laggyunresponsive)
 
+## Where are the logs?
+
+- **Windows**: `virtualgamepad.*.log` beside `VGamepadPC.exe` (in the `bin` folder).
+- **Linux**: `~/.cache/kitswas/VirtualGamePad/virtualgamepad.*.log`
+
+Run the server with `--log-level debug` for more detail.
+
 ## Bonus XKCD Comic
 
 Tech Support Cheat Sheet — [XKCD 627](https://xkcd.com/627/):

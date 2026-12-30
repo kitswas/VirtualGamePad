@@ -60,7 +60,8 @@ Or, grab the latest APK from the [releases page](https://github.com/kitswas/Virt
 
 ### Windows
 
-Grab the latest archive(Virtual-GamePad-Windows.zip) from the [releases page](https://github.com/kitswas/VirtualGamePad-PC/releases), extract it and run `VGamepadPC.exe`.  
+Grab the latest archive(Virtual-GamePad-Windows.zip) from the [releases page](https://github.com/kitswas/VirtualGamePad-PC/releases), extract it and run `bin/VGamepadPC.exe`.  
+Portable settings and profiles are stored in the archive root (the folder containing `bin`).  
 The experimental Gamepad Input mode has extra requirements, see the in-app description on the Preferences page.  
 [<img src='{{< asset "badge_Github_download.svg" >}}' alt="Get it on GitHub" style="height:4em;"> ![GitHub Downloads (specific asset, all releases)](https://img.shields.io/github/downloads/kitswas/VirtualGamePad-PC/Virtual-GamePad-Windows.zip)
 ![GitHub Latest Release](https://img.shields.io/github/v/release/kitswas/VirtualGamePad-PC?logo=github)](https://github.com/kitswas/VirtualGamePad-PC/releases/latest)
@@ -73,7 +74,7 @@ See the in-app description on the Preferences page.
 [<img src='{{< asset "badge_Github_download.svg" >}}' alt="Get it on GitHub" style="height:4em;"> ![GitHub Downloads (specific asset, all releases)](https://img.shields.io/github/downloads/kitswas/VirtualGamePad-PC/Virtual-GamePad-Ubuntu.zip)
 ![GitHub Latest Release](https://img.shields.io/github/v/release/kitswas/VirtualGamePad-PC?logo=github)](https://github.com/kitswas/VirtualGamePad-PC/releases/latest)
 
-We tested it on Ubuntu/Debian only. But it should work on other distributions as well.
+We tested it on Ubuntu and Fedora KDE Plasma. But it should work on other distributions as well.
 
 ## Usage
 
